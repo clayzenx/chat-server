@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 
 const messages = [];
-const pendingResponses = [];
+const clients = [];
 
 express()
   .use(cors())
@@ -32,27 +32,26 @@ express()
   // Маршрут для ожидания сообщений (Long Polling)
   .get("/wait-for-new-message", (req, res) => {
     // Сохраняем объект ответа, чтобы ответить на него позже
-    pendingResponses.push(res);
+    clients.push(res);
 
     // (Опционально) Таймаут, чтобы клиент не ждал вечно
     req.on("close", () => {
       // Если клиент закрыл соединение, удаляем его из очереди
-      const index = pendingResponses.indexOf(res);
-      if (index !== -1) pendingResponses.splice(index, 1);
+      const index = clients.indexOf(res);
+      if (index !== -1) clients.splice(index, 1);
     });
   })
 
   .listen(3000, () => console.log("Server running on http://localhost:3000"));
 
 
-
 // Функция для уведомления всех клиентов
 function notifyAllClients(newMessage) {
   // Отправляем сообщение каждому клиенту, который ждет
-  pendingResponses.forEach((res) => {
+  clients.forEach((res) => {
     res.json({ newMessage }); // Отправляем новое сообщение всем ожидающим клиентам
   });
   // Очищаем массив, так как на каждый ответ клиент подключится заново
-  pendingResponses.length = 0;
+  clients.length = 0;
 }
 
