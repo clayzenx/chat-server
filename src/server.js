@@ -1,10 +1,19 @@
 import express from "express";
+import { WebSocketServer, WebSocket } from "ws";
+import { createServer } from "http";
 import cors from "cors";
 
+const app = express();
+const server = createServer(app);
+const wss = new WebSocketServer({ server });
+const PORT = 8080;
+
+// data
 const messages = [];
 const clients = [];
 
-express()
+// express app setup
+app
   .use(cors())
   .use(express.json())
 
@@ -42,7 +51,35 @@ express()
     });
   })
 
-  .listen(3000, () => console.log("Server running on http://localhost:3000"));
+
+// wss setup
+wss.on("connection", (ws) => {
+  console.log("Client connected");
+
+  ws.on("message", (message) => {
+    console.log("Received:", message);
+
+    // Отправка сообщения всем ожидающим клиентам
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(`Echo: ${message}`);
+      }
+    });
+  });
+
+  ws.on("close", () => {
+    console.log("Client disconnected");
+  });
+
+  ws.on("error", (error) => {
+    console.error("WebSocket error:", error);
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`Server listening on http://localhost:${PORT}`);
+  console.log(`WebSocket server on ws://localhost:${PORT}`);
+});
 
 
 // Функция для уведомления всех клиентов
