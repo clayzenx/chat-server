@@ -62,7 +62,7 @@ wss.on("connection", (ws) => {
     // Отправка сообщения всем ожидающим клиентам
     wss.clients.forEach((client) => {
       if (client.readyState === WebSocket.OPEN) {
-        client.send(`Echo: ${message}`);
+        client.send(`${message}`);
       }
     });
   });
